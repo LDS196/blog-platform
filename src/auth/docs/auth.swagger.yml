@@ -1,6 +1,6 @@
 tags:
   - name: Auth
-    description: Login
+    description: Login and current user
 
 paths:
   /api/auth/login:
@@ -15,8 +15,12 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginInput'
       responses:
-        204:
-          description: If Login and Password are correct
+        200:
+          description: Access token if login and password are correct
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOutput'
         400:
           description: If the inputModel has incorrect values
           content:
@@ -25,6 +29,23 @@ paths:
                 $ref: '#/components/schemas/ValidationError'
         401:
           description: If the password or login is wrong
+
+  /api/auth/me:
+    get:
+      operationId: getMe
+      tags: [Auth]
+      summary: Get information about current user
+      security:
+        - bearerAuth: []
+      responses:
+        200:
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeOutput'
+        401:
+          description: Unauthorized
 
 components:
   schemas:
@@ -35,4 +56,20 @@ components:
         loginOrEmail:
           type: string
         password:
+          type: string
+    LoginOutput:
+      type: object
+      required: [accessToken]
+      properties:
+        accessToken:
+          type: string
+    MeOutput:
+      type: object
+      required: [email, login, userId]
+      properties:
+        email:
+          type: string
+        login:
+          type: string
+        userId:
           type: string
