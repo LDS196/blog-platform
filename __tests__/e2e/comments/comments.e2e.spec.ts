@@ -122,6 +122,25 @@ describe('Comments API', () => {
       .expect(HttpStatus.BadRequest);
   });
 
+  it('❌ should return 400 when PUT comment body is invalid; PUT /api/comments/:id', async () => {
+    const userDto = getUserDto();
+    await createUser(app, userDto);
+    const accessToken = await loginUser(app, userDto.login, userDto.password);
+    const blog = await createBlog(app);
+    const post = await createPost(app, blog.id);
+    const createdComment = await createComment(app, post.id, accessToken);
+
+    const response = await request(app)
+      .put(`${COMMENTS_PATH}/${createdComment.id}`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ content: 'short' })
+      .expect(HttpStatus.BadRequest);
+
+    expect(response.body.errorsMessages).toEqual([
+      { field: 'content', message: expect.any(String) },
+    ]);
+  });
+
   it('❌ should return 404 when post is missing; comments by post', async () => {
     const userDto = getUserDto();
     await createUser(app, userDto);
