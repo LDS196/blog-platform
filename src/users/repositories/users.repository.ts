@@ -17,6 +17,13 @@ function containsTerm(value: string) {
 }
 
 export const usersRepository = {
+  findById: async (id: string): Promise<WithId<TUser> | null> => {
+    const objectId = toObjectId(id);
+    if (!objectId) {
+      return null;
+    }
+    return usersCollection.findOne({ _id: objectId });
+  },
   findMany: async (
     query: UserQueryInput,
   ): Promise<{
