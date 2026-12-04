@@ -21,12 +21,20 @@ authRouter.post(
 authRouter.get(
   AUTH_ROUTES.ME,
   accessTokenGuardMiddleware,
-  async (req: RequestWithUserId<IdType>, res: Response) => {
+  async (req: RequestWithUserId<IdType>, res: Response): Promise<void> => {
     const userId = req.user?.id as string;
 
-    if (!userId) return res.sendStatus(HttpStatus.Unauthorized);
+    if (!userId) {
+      res.sendStatus(HttpStatus.Unauthorized);
+      return;
+    }
     const me = await usersRepository.findById(userId);
+    const response = {
+      email: me?.email,
+      login: me?.login,
+      userId: me?._id.toString(),
+    };
 
-    return res.status(HttpStatus.Ok).send(me);
+    res.status(HttpStatus.Ok).send(response);
   },
 );
