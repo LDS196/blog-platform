@@ -9,8 +9,8 @@ export async function loginHandler(
   res: Response,
 ) {
   try {
-    await authService.login(req.body);
-    res.sendStatus(HttpStatus.NoContent);
+    const { accessToken } = await authService.login(req.body);
+    res.status(HttpStatus.Ok).send({ accessToken });
   } catch (error) {
     errorsHandler(error, res);
   }

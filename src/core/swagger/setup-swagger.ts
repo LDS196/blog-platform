@@ -2,6 +2,14 @@ import { Express, Request, Response } from 'express';
 import swaggerJsdoc, { Options } from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 
+function resolveServerUrl(): string {
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+
+  return 'http://localhost:5001';
+}
+
 const options: Options = {
   definition: {
     openapi: '3.0.0',
@@ -9,7 +17,7 @@ const options: Options = {
       title: 'Blog Platform API',
       version: '1.0.0',
     },
-    servers: [{ url: 'http://localhost:5001' }],
+    servers: [{ url: resolveServerUrl() }],
     components: {
       securitySchemes: {
         basicAuth: {
