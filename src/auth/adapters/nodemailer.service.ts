@@ -16,7 +16,7 @@ export const nodemailerService = {
     });
 
     let info = await transporter.sendMail({
-      from: '"Kek 👻" <codeSender>',
+      from: `"Kek 👻" <${appConfig.EMAIL}>`,
       to: email,
       subject: 'Your code is here',
       html: template(code), // html body

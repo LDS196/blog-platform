@@ -6,6 +6,7 @@ import { TUserOutputDto } from '../dto/user.output.dto';
 import { UserQueryInput } from '../dto/user-query.input';
 import { usersRepository } from '../repositories/users.repository';
 import { mapToUserOutput } from '../routers/mappers/map-user-to-output';
+import { createEmailConfirmation } from '../types/user';
 
 export const usersService = {
   async findMany(query: UserQueryInput): Promise<{
@@ -38,6 +39,7 @@ export const usersService = {
       email: dto.email,
       passwordHash: await bcryptService.generateHash(dto.password),
       createdAt: new Date().toISOString(),
+      emailConfirmation: createEmailConfirmation(true),
     });
 
     return mapToUserOutput(createdUser);

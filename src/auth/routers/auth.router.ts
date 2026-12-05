@@ -8,6 +8,12 @@ import loginInputDtoValidation from '../validation/login.input-dto.validation-mi
 import { loginHandler } from './handlers/login.handler';
 import { usersRepository } from '../../users/repositories/users.repository';
 import { HttpStatus } from '../../core/types/http-statuses';
+import userInputDtoValidation from '../../users/validation/user.input-dto.validation-middleware';
+import { registrationHandler } from './handlers/registration.handler';
+import { registrationConfirmationHandler } from './handlers/registration-confirmation.handler';
+import { registrationEmailResendingHandler } from './handlers/registration-email-resending.handler';
+import registrationConfirmationValidation from '../validation/registration-confirmation.input-dto.validation-middleware';
+import registrationEmailResendingValidation from '../validation/registration-email-resending.input-dto.validation-middleware';
 
 export const authRouter = Router();
 
@@ -16,6 +22,27 @@ authRouter.post(
   loginInputDtoValidation,
   inputValidationResultMiddleware,
   loginHandler,
+);
+
+authRouter.post(
+  AUTH_ROUTES.REGISTRATION,
+  userInputDtoValidation,
+  inputValidationResultMiddleware,
+  registrationHandler,
+);
+
+authRouter.post(
+  AUTH_ROUTES.REGISTRATION_CONFIRMATION,
+  registrationConfirmationValidation,
+  inputValidationResultMiddleware,
+  registrationConfirmationHandler,
+);
+
+authRouter.post(
+  AUTH_ROUTES.REGISTRATION_EMAIL_RESENDING,
+  registrationEmailResendingValidation,
+  inputValidationResultMiddleware,
+  registrationEmailResendingHandler,
 );
 
 authRouter.get(

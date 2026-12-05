@@ -1,7 +1,7 @@
 import { WithId } from 'mongodb';
 import { toObjectId } from '../../core/utils/to-objectId';
 import { usersCollection } from '../../db/collections';
-import { TUser } from '../types/user';
+import { TEmailConfirmation, TUser } from '../types/user';
 import { UserQueryInput } from '../dto/user-query.input';
 import { UserSortField } from '../dto/user-sort-field';
 
@@ -75,12 +75,44 @@ export const usersRepository = {
       $or: [{ login: loginOrEmail }, { email: loginOrEmail }],
     });
   },
+  findByConfirmationCode: async (
+    code: string,
+  ): Promise<WithId<TUser> | null> => {
+    return usersCollection.findOne({
+      'emailConfirmation.confirmationCode': code,
+    });
+  },
   create: async (user: TUser): Promise<WithId<TUser>> => {
     const result = await usersCollection.insertOne(user);
     return {
       _id: result.insertedId,
       ...user,
     };
+  },
+  confirmEmail: async (id: string): Promise<boolean> => {
+    const objectId = toObjectId(id);
+    if (!objectId) {
+      return false;
+    }
+    const result = await usersCollection.updateOne(
+      { _id: objectId },
+      { $set: { 'emailConfirmation.isConfirmed': true } },
+    );
+    return result.modifiedCount > 0;
+  },
+  updateEmailConfirmation: async (
+    id: string,
+    emailConfirmation: TEmailConfirmation,
+  ): Promise<boolean> => {
+    const objectId = toObjectId(id);
+    if (!objectId) {
+      return false;
+    }
+    const result = await usersCollection.updateOne(
+      { _id: objectId },
+      { $set: { emailConfirmation } },
+    );
+    return result.modifiedCount > 0;
   },
   delete: async (id: string): Promise<boolean> => {
     const objectId = toObjectId(id);

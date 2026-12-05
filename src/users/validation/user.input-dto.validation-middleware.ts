@@ -18,7 +18,7 @@ const passwordValidation = body('password')
   .isLength({ min: 6, max: 20 })
   .withMessage('Password must be between 6 and 20 characters');
 
-const emailValidation = body('email')
+export const emailValidation = body('email')
   .isString()
   .withMessage('Email must be a string')
   .trim()

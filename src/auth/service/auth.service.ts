@@ -1,8 +1,25 @@
+import { BadRequestException } from '../../core/exceptions/bad-request.exception';
 import { UnauthorizedException } from '../../core/exceptions/unauthorized.exception';
+import { TUserInputDto } from '../../users/dto/user.input.dto';
 import { usersRepository } from '../../users/repositories/users.repository';
+import { createEmailConfirmation } from '../../users/types/user';
 import { bcryptService } from '../adapters/bcrypt.service';
+import { emailExamples } from '../adapters/emailExamples';
 import { jwtService } from '../adapters/jwt.service';
+import { nodemailerService } from '../adapters/nodemailer.service';
 import { TLoginInputDto } from '../dto/login.input.dto';
+
+async function sendRegistrationEmail(email: string, code: string) {
+  try {
+    await nodemailerService.sendEmail(
+      email,
+      code,
+      emailExamples.registrationEmail,
+    );
+  } catch {
+    // Пользователь уже сохранён; SMTP не должен ломать 204.
+  }
+}
 
 export const authService = {
   async login(input: TLoginInputDto): Promise<{ accessToken: string }> {
@@ -20,5 +37,62 @@ export const authService = {
 
     const accessToken = await jwtService.createToken(user!._id.toString());
     return { accessToken };
+  },
+
+  async register(dto: TUserInputDto): Promise<void> {
+    const [loginOwner, emailOwner] = await Promise.all([
+      usersRepository.findByLogin(dto.login),
+      usersRepository.findByEmail(dto.email),
+    ]);
+
+    if (loginOwner) {
+      throw new BadRequestException('Login already exists', 'login');
+    }
+
+    if (emailOwner) {
+      throw new BadRequestException('Email already exists', 'email');
+    }
+
+    const emailConfirmation = createEmailConfirmation(false);
+    await usersRepository.create({
+      login: dto.login,
+      email: dto.email,
+      passwordHash: await bcryptService.generateHash(dto.password),
+      createdAt: new Date().toISOString(),
+      emailConfirmation,
+    });
+
+    await sendRegistrationEmail(dto.email, emailConfirmation.confirmationCode);
+  },
+
+  async confirmRegistration(code: string): Promise<void> {
+    const user = await usersRepository.findByConfirmationCode(code);
+    const expirationDate = user?.emailConfirmation.expirationDate;
+
+    if (
+      !user ||
+      user.emailConfirmation.isConfirmed ||
+      !expirationDate ||
+      new Date(expirationDate) < new Date()
+    ) {
+      throw new BadRequestException('Confirmation code is incorrect', 'code');
+    }
+
+    await usersRepository.confirmEmail(user._id.toString());
+  },
+
+  async resendRegistrationEmail(email: string): Promise<void> {
+    const user = await usersRepository.findByEmail(email);
+
+    if (!user || user.emailConfirmation.isConfirmed) {
+      throw new BadRequestException('Email is incorrect', 'email');
+    }
+
+    const emailConfirmation = createEmailConfirmation(false);
+    await usersRepository.updateEmailConfirmation(
+      user._id.toString(),
+      emailConfirmation,
+    );
+    await sendRegistrationEmail(email, emailConfirmation.confirmationCode);
   },
 };

@@ -1,6 +1,6 @@
 tags:
   - name: Auth
-    description: Login and current user
+    description: Login, registration and current user
 
 paths:
   /api/auth/login:
@@ -29,6 +29,69 @@ paths:
                 $ref: '#/components/schemas/ValidationError'
         401:
           description: If the password or login is wrong
+
+  /api/auth/registration:
+    post:
+      operationId: registration
+      tags: [Auth]
+      summary: Registration in the system. Email with confirmation code will be sent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        204:
+          description: Input data is accepted. Email with confirmation code will be sent
+        400:
+          description: If the inputModel has incorrect values (e.g. login or email already exists)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /api/auth/registration-confirmation:
+    post:
+      operationId: registrationConfirmation
+      tags: [Auth]
+      summary: Confirm registration by email code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationConfirmationInput'
+      responses:
+        204:
+          description: Email was verified. Account was activated
+        400:
+          description: If the confirmation code is incorrect, expired or already been applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /api/auth/registration-email-resending:
+    post:
+      operationId: registrationEmailResending
+      tags: [Auth]
+      summary: Resend confirmation email if user exists and is not confirmed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationEmailResendingInput'
+      responses:
+        204:
+          description: Input data is accepted. Email with confirmation code will be sent
+        400:
+          description: If the inputModel has incorrect values or email is already confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
 
   /api/auth/me:
     get:
@@ -72,4 +135,16 @@ components:
         login:
           type: string
         userId:
+          type: string
+    RegistrationConfirmationInput:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    RegistrationEmailResendingInput:
+      type: object
+      required: [email]
+      properties:
+        email:
           type: string
