@@ -1,6 +1,6 @@
 import { BadRequestException } from '../../core/exceptions/bad-request.exception';
 import { NotFoundException } from '../../core/exceptions/not-found.exception';
-import { hashPassword } from '../../auth/utils/password.util';
+import { bcryptService } from '../../auth/adapters/bcrypt.service';
 import { TUserInputDto } from '../dto/user.input.dto';
 import { TUserOutputDto } from '../dto/user.output.dto';
 import { UserQueryInput } from '../dto/user-query.input';
@@ -36,7 +36,7 @@ export const usersService = {
     const createdUser = await usersRepository.create({
       login: dto.login,
       email: dto.email,
-      passwordHash: await hashPassword(dto.password),
+      passwordHash: await bcryptService.generateHash(dto.password),
       createdAt: new Date().toISOString(),
     });
 
