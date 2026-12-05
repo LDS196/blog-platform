@@ -1,6 +1,9 @@
+import dns from 'node:dns';
 import express from 'express';
 import { setupApp } from './setup-app';
 import { runDB } from './db/mongo.db';
+
+dns.setDefaultResultOrder('ipv4first');
 
 const app = express();
 setupApp(app);

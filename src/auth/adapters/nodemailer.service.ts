@@ -1,5 +1,8 @@
+import dns from 'node:dns';
 import nodemailer from 'nodemailer';
 import { appConfig } from '../../core/config/config';
+
+dns.setDefaultResultOrder('ipv4first');
 
 function createTransporter() {
   return nodemailer.createTransport({
@@ -8,10 +11,10 @@ function createTransporter() {
     secure: true,
     auth: {
       user: appConfig.EMAIL,
-      pass: appConfig.EMAIL_PASS,
+      pass: appConfig.EMAIL_PASS?.replace(/\s/g, ''),
     },
-    connectionTimeout: 4000,
-    greetingTimeout: 4000,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
     socketTimeout: 8000,
   });
 }
@@ -32,6 +35,7 @@ export const nodemailerService = {
       to: email,
       subject: 'Your code is here',
       html: template(code),
+      text: `https://somesite.com/confirm-email?code=${code}`,
     });
 
     return !!info;
