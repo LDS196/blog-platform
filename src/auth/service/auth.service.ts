@@ -28,11 +28,16 @@ export const authService = {
   },
 
   async sendRegistrationEmail(email: string, code: string): Promise<void> {
-    await nodemailerService.sendEmail(
-      email,
-      code,
-      emailExamples.registrationEmail,
-    );
+    try {
+      await nodemailerService.sendEmail(
+        email,
+        code,
+        emailExamples.registrationEmail,
+      );
+    } catch (error) {
+      // Пользователь уже в БД. SMTP не должен отдавать 500 и ломать повтор/чекер.
+      console.error('Failed to send registration email', error);
+    }
   },
 
   async register(

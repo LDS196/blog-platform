@@ -64,6 +64,7 @@ export function errorsHandler(error: unknown, res: Response): void {
   }
 
   // Непредвиденная ошибка — 500 (обязательно завершаем ответ, иначе запрос повиснет).
+  console.error(error);
   res.status(HttpStatus.InternalServerError).send(
     createErrorMessages([
       {
