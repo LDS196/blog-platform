@@ -15,5 +15,8 @@ if (!process.env.VERCEL) {
   const PORT = process.env.PORT;
   const server = app.listen(PORT, () => {
     console.log(`Example app listening on port ${PORT}`);
+    console.log(
+      `Mail env: EMAIL=${process.env.EMAIL ? 'set' : 'missing'} EMAIL_PASS=${process.env.EMAIL_PASS ? 'set' : 'missing'}`,
+    );
   });
 }

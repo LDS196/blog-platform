@@ -1,17 +1,27 @@
 import dns from 'node:dns';
 import nodemailer from 'nodemailer';
-import { appConfig } from '../../core/config/config';
 
 dns.setDefaultResultOrder('ipv4first');
 
+function mailAuth() {
+  const user = process.env.EMAIL;
+  const pass = process.env.EMAIL_PASS?.replace(/\s/g, '');
+  return { user, pass };
+}
+
 function createTransporter() {
+  const auth = mailAuth();
+
+  // Render часто режет/вешает smtp.gmail.com:465 (TLS). Локально 465 живой,
+  // с Render стабильнее STARTTLS 587.
   return nodemailer.createTransport({
     host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
+    port: 587,
+    secure: false,
+    requireTLS: true,
     auth: {
-      user: appConfig.EMAIL,
-      pass: appConfig.EMAIL_PASS?.replace(/\s/g, ''),
+      user: auth.user,
+      pass: auth.pass,
     },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
@@ -25,13 +35,14 @@ export const nodemailerService = {
     code: string,
     template: (code: string) => string,
   ): Promise<boolean> {
-    if (!appConfig.EMAIL || !appConfig.EMAIL_PASS) {
+    const { user, pass } = mailAuth();
+    if (!user || !pass) {
       throw new Error('EMAIL or EMAIL_PASS is not set');
     }
 
     const transporter = createTransporter();
     const info = await transporter.sendMail({
-      from: `"Blog Platform" <${appConfig.EMAIL}>`,
+      from: `"Blog Platform" <${user}>`,
       to: email,
       subject: 'Your code is here',
       html: template(code),
