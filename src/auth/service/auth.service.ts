@@ -9,18 +9,6 @@ import { jwtService } from '../adapters/jwt.service';
 import { nodemailerService } from '../adapters/nodemailer.service';
 import { TLoginInputDto } from '../dto/login.input.dto';
 
-async function sendRegistrationEmail(email: string, code: string) {
-  try {
-    await nodemailerService.sendEmail(
-      email,
-      code,
-      emailExamples.registrationEmail,
-    );
-  } catch {
-    // Пользователь уже сохранён; SMTP не должен ломать 204.
-  }
-}
-
 export const authService = {
   async login(input: TLoginInputDto): Promise<{ accessToken: string }> {
     const user = await usersRepository.findByLoginOrEmail(input.loginOrEmail);
@@ -39,7 +27,17 @@ export const authService = {
     return { accessToken };
   },
 
-  async register(dto: TUserInputDto): Promise<void> {
+  async sendRegistrationEmail(email: string, code: string): Promise<void> {
+    await nodemailerService.sendEmail(
+      email,
+      code,
+      emailExamples.registrationEmail,
+    );
+  },
+
+  async register(
+    dto: TUserInputDto,
+  ): Promise<{ email: string; confirmationCode: string }> {
     const [loginOwner, emailOwner] = await Promise.all([
       usersRepository.findByLogin(dto.login),
       usersRepository.findByEmail(dto.email),
@@ -62,7 +60,10 @@ export const authService = {
       emailConfirmation,
     });
 
-    await sendRegistrationEmail(dto.email, emailConfirmation.confirmationCode);
+    return {
+      email: dto.email,
+      confirmationCode: emailConfirmation.confirmationCode,
+    };
   },
 
   async confirmRegistration(code: string): Promise<void> {
@@ -81,7 +82,9 @@ export const authService = {
     await usersRepository.confirmEmail(user._id.toString());
   },
 
-  async resendRegistrationEmail(email: string): Promise<void> {
+  async resendRegistrationEmail(
+    email: string,
+  ): Promise<{ email: string; confirmationCode: string }> {
     const user = await usersRepository.findByEmail(email);
 
     if (!user || user.emailConfirmation.isConfirmed) {
@@ -93,6 +96,10 @@ export const authService = {
       user._id.toString(),
       emailConfirmation,
     );
-    await sendRegistrationEmail(email, emailConfirmation.confirmationCode);
+
+    return {
+      email,
+      confirmationCode: emailConfirmation.confirmationCode,
+    };
   },
 };
