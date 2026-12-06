@@ -6,6 +6,9 @@ import { AUTH_ROUTES } from '../constants/auth.paths';
 import { accessTokenGuardMiddleware } from '../middlewares/access.token.guard';
 import loginInputDtoValidation from '../validation/login.input-dto.validation-middleware';
 import { loginHandler } from './handlers/login.handler';
+import { refreshTokenHandler } from './handlers/refresh-token.handler';
+import { logoutHandler } from './handlers/logout.handler';
+import { refreshTokenGuardMiddleware } from '../middlewares/refresh.token.guard';
 import { usersRepository } from '../../users/repositories/users.repository';
 import { HttpStatus } from '../../core/types/http-statuses';
 import userInputDtoValidation from '../../users/validation/user.input-dto.validation-middleware';
@@ -23,6 +26,14 @@ authRouter.post(
   inputValidationResultMiddleware,
   loginHandler,
 );
+
+authRouter.post(
+  AUTH_ROUTES.REFRESH_TOKEN,
+  refreshTokenGuardMiddleware,
+  refreshTokenHandler,
+);
+
+authRouter.post(AUTH_ROUTES.LOGOUT, refreshTokenGuardMiddleware, logoutHandler);
 
 authRouter.post(
   AUTH_ROUTES.REGISTRATION,

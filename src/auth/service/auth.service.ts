@@ -8,9 +8,67 @@ import { emailExamples } from '../adapters/emailExamples';
 import { jwtService } from '../adapters/jwt.service';
 import { nodemailerService } from '../adapters/nodemailer.service';
 import { TLoginInputDto } from '../dto/login.input.dto';
+import { sessionsRepository } from '../repositories/sessions.repository';
+import { issuedAtFromIat, TRefreshTokenPayload } from '../types/session';
+
+type TClientMeta = {
+  ip: string;
+  title: string;
+};
+
+type TAuthTokens = {
+  accessToken: string;
+  refreshToken: string;
+};
+
+async function issueTokens(
+  userId: string,
+  deviceId: string,
+  meta: TClientMeta,
+  previousJti?: string,
+): Promise<TAuthTokens> {
+  const jti = crypto.randomUUID();
+  const accessToken = await jwtService.createToken(userId);
+  const refreshToken = await jwtService.createRefreshToken(
+    userId,
+    deviceId,
+    jti,
+  );
+  const payload = await jwtService.verifyRefreshToken(refreshToken);
+
+  if (!payload) {
+    throw new UnauthorizedException();
+  }
+
+  const issuedAt = issuedAtFromIat(payload.iat);
+  const expiresAt = issuedAtFromIat(payload.exp);
+
+  if (previousJti) {
+    const updated = await sessionsRepository.updateCurrent(
+      deviceId,
+      previousJti,
+      { jti, issuedAt, expiresAt, ip: meta.ip, title: meta.title },
+    );
+    if (!updated) {
+      throw new UnauthorizedException();
+    }
+  } else {
+    await sessionsRepository.create({
+      userId,
+      deviceId,
+      jti,
+      issuedAt,
+      expiresAt,
+      ip: meta.ip,
+      title: meta.title,
+    });
+  }
+
+  return { accessToken, refreshToken };
+}
 
 export const authService = {
-  async login(input: TLoginInputDto): Promise<{ accessToken: string }> {
+  async login(input: TLoginInputDto, meta: TClientMeta): Promise<TAuthTokens> {
     const user = await usersRepository.findByLoginOrEmail(input.loginOrEmail);
     const passwordHash =
       user?.passwordHash ?? bcryptService.dummyPasswordHash();
@@ -23,8 +81,34 @@ export const authService = {
       throw new UnauthorizedException();
     }
 
-    const accessToken = await jwtService.createToken(user!._id.toString());
-    return { accessToken };
+    return issueTokens(user._id.toString(), crypto.randomUUID(), meta);
+  },
+
+  async refresh(
+    payload: TRefreshTokenPayload,
+    meta: TClientMeta,
+  ): Promise<TAuthTokens> {
+    const session = await sessionsRepository.findByDeviceAndJti(
+      payload.deviceId,
+      payload.jti,
+    );
+
+    if (!session || session.userId !== payload.userId) {
+      throw new UnauthorizedException();
+    }
+
+    return issueTokens(payload.userId, payload.deviceId, meta, payload.jti);
+  },
+
+  async logout(payload: TRefreshTokenPayload): Promise<void> {
+    const deleted = await sessionsRepository.deleteByDeviceAndJti(
+      payload.deviceId,
+      payload.jti,
+    );
+
+    if (!deleted) {
+      throw new UnauthorizedException();
+    }
   },
 
   async sendRegistrationEmail(email: string, code: string): Promise<void> {

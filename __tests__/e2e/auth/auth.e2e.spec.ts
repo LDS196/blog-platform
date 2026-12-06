@@ -29,12 +29,12 @@ describe('Auth API', () => {
     await request(app)
       .post(loginPath)
       .send({ loginOrEmail: dto.login, password: dto.password })
-      .expect(HttpStatus.NoContent);
+      .expect(HttpStatus.Ok);
 
     await request(app)
       .post(loginPath)
       .send({ loginOrEmail: dto.email, password: dto.password })
-      .expect(HttpStatus.NoContent);
+      .expect(HttpStatus.Ok);
   });
 
   it('❌ should return 401 for wrong password and unknown login; POST /api/auth/login', async () => {
@@ -169,4 +169,61 @@ describe('Auth API', () => {
       { field: 'email', message: expect.any(String) },
     ]);
   });
+
+  it('✅ should issue refresh cookie, rotate it and logout; POST /api/auth/refresh-token, /logout', async () => {
+    const dto = getUserDto();
+    await createUser(app, dto);
+
+    const loginResponse = await request(app)
+      .post(loginPath)
+      .send({ loginOrEmail: dto.login, password: dto.password })
+      .expect(HttpStatus.Ok);
+
+    expect(loginResponse.body.accessToken).toEqual(expect.any(String));
+    const firstCookie = readRefreshCookie(loginResponse.headers['set-cookie']);
+    if (!firstCookie) {
+      throw new Error('refreshToken cookie is missing after login');
+    }
+
+    const refreshResponse = await request(app)
+      .post(`${AUTH_PATH}/refresh-token`)
+      .set('Cookie', firstCookie)
+      .expect(HttpStatus.Ok);
+
+    expect(refreshResponse.body.accessToken).toEqual(expect.any(String));
+    const secondCookie = readRefreshCookie(
+      refreshResponse.headers['set-cookie'],
+    );
+    if (!secondCookie) {
+      throw new Error('refreshToken cookie is missing after refresh');
+    }
+    expect(secondCookie).not.toBe(firstCookie);
+
+    await request(app)
+      .post(`${AUTH_PATH}/refresh-token`)
+      .set('Cookie', firstCookie)
+      .expect(HttpStatus.Unauthorized);
+
+    await request(app)
+      .post(`${AUTH_PATH}/logout`)
+      .set('Cookie', secondCookie)
+      .expect(HttpStatus.NoContent);
+
+    await request(app)
+      .post(`${AUTH_PATH}/refresh-token`)
+      .set('Cookie', secondCookie)
+      .expect(HttpStatus.Unauthorized);
+  });
 });
+
+function readRefreshCookie(
+  setCookie: string | string[] | undefined,
+): string | undefined {
+  const cookies = Array.isArray(setCookie)
+    ? setCookie
+    : setCookie
+      ? [setCookie]
+      : [];
+  const line = cookies.find((cookie) => cookie.startsWith('refreshToken='));
+  return line?.split(';')[0];
+}

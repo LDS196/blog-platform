@@ -4,6 +4,7 @@ import {
   blogsCollection,
   commentsCollection,
   postsCollection,
+  sessionsCollection,
   usersCollection,
 } from '../../../db/collections';
 
@@ -13,5 +14,6 @@ export async function truncateDbHandler(req: Request, res: Response) {
   await postsCollection.deleteMany({});
   await usersCollection.deleteMany({});
   await commentsCollection.deleteMany({});
+  await sessionsCollection.deleteMany({});
   res.sendStatus(HttpStatus.NoContent);
 }

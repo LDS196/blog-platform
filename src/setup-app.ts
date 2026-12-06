@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express, { Express, Request, Response } from 'express';
 import { HttpStatus } from './core/types/http-statuses';
 import { BLOGS_PATH } from './blogs/constants/blogs.paths';
@@ -16,6 +17,7 @@ import { authRouter } from './auth/routers/auth.router';
 
 export const setupApp = (app: Express) => {
   app.use(express.json());
+  app.use(cookieParser());
   // Health-check: простой ответ, что сервер жив.
   app.get('/', (reg: Request, res: Response) => {
     res.status(HttpStatus.Ok).send('Hello world!');

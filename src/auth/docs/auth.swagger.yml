@@ -30,6 +30,44 @@ paths:
         401:
           description: If the password or login is wrong
 
+  /api/auth/refresh-token:
+    post:
+      operationId: refreshToken
+      tags: [Auth]
+      summary: Generate new pair of access and refresh tokens
+      parameters:
+        - name: refreshToken
+          in: cookie
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: New access token. Refresh token is set in cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOutput'
+        401:
+          description: If the refresh token is missing, expired or already rotated
+
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags: [Auth]
+      summary: Logout user from the system
+      parameters:
+        - name: refreshToken
+          in: cookie
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Session terminated
+        401:
+          description: If the refresh token is missing or invalid
+
   /api/auth/registration:
     post:
       operationId: registration
