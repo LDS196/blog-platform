@@ -2,16 +2,11 @@ import jwt, { JwtPayload, SignOptions } from 'jsonwebtoken';
 import { appConfig } from '../../core/config/config';
 import { TRefreshTokenPayload } from '../types/session';
 
-const accessSignOptions: SignOptions = {
-  expiresIn: appConfig.AC_TIME,
-};
-
-const refreshSignOptions: SignOptions = {
-  expiresIn: appConfig.RT_TIME,
-};
-
 export const jwtService = {
   async createToken(userId: string): Promise<string> {
+    const accessSignOptions: SignOptions = {
+      expiresIn: appConfig.AC_TIME,
+    };
     return jwt.sign({ userId }, appConfig.AC_SECRET, accessSignOptions);
   },
 
@@ -20,6 +15,9 @@ export const jwtService = {
     deviceId: string,
     jti: string,
   ): Promise<string> {
+    const refreshSignOptions: SignOptions = {
+      expiresIn: appConfig.RT_TIME,
+    };
     return jwt.sign(
       { userId, deviceId, jti },
       appConfig.RT_SECRET,
